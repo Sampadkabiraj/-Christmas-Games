@@ -1,0 +1,26 @@
+# Christmas Party - 2026
+
+Host-operated party app: Random Team Selection, Bollywood Song Guess, Bollywood Dumb Charades,
+live leaderboard, host control panel and winner announcement.
+
+## Run it
+
+```bash
+npm install      # first time only
+npm run dev      # opens http://localhost:5173
+```
+
+For the party you can also build a static copy: `npm run build`, then `npm run preview`.
+
+## Before the party
+
+1. **Players** – all 27 players are pre-entered. Hosts: Sampad Kabiraj & Kunal Banerjee.
+2. **Songs** – all 70 songs have a YouTube video link that plays inside the app (needs internet). If a video has a long intro, set "Start s" for it in Host Panel → Songs. You can also attach audio files instead (Bulk upload audio, matched by number or title, e.g. `07 Aankh Marey.mp3`); audio works offline.
+3. Use the same computer and browser on the night: progress and audio are saved in that browser.
+
+## Rules built in
+
+- 9 teams of 3: a hand-picked leader plus 2 random teammates.
+- Both games run teamwise (Team 1 → 9), 5 rounds each.
+- Song Guess: 5 s music, then the host starts a 15 s guessing timer. +10 correct, +5 for the movie name.
+- Dumb Charades: 90 s to act. +10 correct, +5 if guessed within 30 s.
