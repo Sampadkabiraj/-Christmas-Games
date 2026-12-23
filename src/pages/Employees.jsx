@@ -87,7 +87,14 @@ export default function Employees() {
       <div className="card hosts-card">
         <Mic size={22} className="gold-text" />
         <span className="muted small">HOSTED BY</span>
-        <span className="host-names">{HOSTS.join(' & ')}</span>
+        <input
+          className="input host-input"
+          placeholder="Host name"
+          value={state.settings.host ?? HOSTS.join(' & ')}
+          onChange={(e) => dispatch({ type: 'SET_SETTING', key: 'host', value: e.target.value })}
+          onBlur={(e) => dispatch({ type: 'SET_SETTING', key: 'host', value: e.target.value.trim().replace(/\s+/g, ' ') })}
+          aria-label="Host name"
+        />
       </div>
 
       {/* Add players */}

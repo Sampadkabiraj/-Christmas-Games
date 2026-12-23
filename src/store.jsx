@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
 import { DEFAULT_SONGS } from './data/songs.js';
 import { DEFAULT_MOVIES } from './data/movies.js';
-import { DEFAULT_EMPLOYEES, ROSTER_VERSION } from './data/employees.js';
+import { DEFAULT_EMPLOYEES, ROSTER_VERSION, HOSTS } from './data/employees.js';
 import {
   CHARADES_MS, GUESS_MS, MUSIC_MS, isRunning, pauseTimer, resumeTimer, startTimer, stopTimer,
 } from './lib/timer.js';
@@ -55,7 +55,7 @@ export function initialState() {
     songs: DEFAULT_SONGS.map((s) => ({ ...s })),
     movies: DEFAULT_MOVIES.map((m) => ({ ...m })),
     scores: { song: zeros(), charades: zeros() },
-    settings: { replayUsedSongs: false, songRoundsPerTeam: 5, charadesRoundsPerTeam: 5, sound: true },
+    settings: { host: HOSTS.join(' & '), replayUsedSongs: false, songRoundsPerTeam: 5, charadesRoundsPerTeam: 5, sound: true },
     song: freshSong(),
     charades: freshCharades(),
   };

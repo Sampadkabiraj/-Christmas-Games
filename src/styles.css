@@ -510,6 +510,7 @@ textarea.input { width: 100%; resize: vertical; margin: 0.8rem 0; }
 /* Players roster */
 .hosts-card { display: flex; align-items: center; gap: 0.8rem; border-color: var(--hair); }
 .host-names { font-family: var(--font-title); font-size: 1.35rem; color: var(--white); }
+.host-input { flex: 1; max-width: 420px; font-family: var(--font-title); font-size: 1.3rem; color: var(--white); }
 .roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.5rem; }
 .roster-item { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--hair-soft); font-weight: 500; font-size: 1.05rem; }
 .roster-item.leader { border-color: var(--gold); background: rgba(212, 175, 106, 0.07); }
