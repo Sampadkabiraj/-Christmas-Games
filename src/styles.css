@@ -268,6 +268,10 @@ textarea.input { width: 100%; resize: vertical; margin: 0.8rem 0; }
 .check-item.checked { background: rgba(212, 175, 106, 0.08); border-color: var(--gold); color: var(--white); }
 .check-item.disabled { opacity: 0.4; cursor: not-allowed; }
 .check-item span { flex: 1; }
+/* No visible box: the whole tile is the toggle; gold border + crown show the choice. */
+.check-item input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.check-item { position: relative; }
+.check-item:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
 .leader-list { list-style: none; padding: 0; margin: 0.7rem 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .leader-list li { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.85rem; border-radius: 10px; border: 1px dashed var(--hair-soft); }
 .leader-list li.filled { border: 1px solid var(--hair); background: rgba(212, 175, 106, 0.05); }
