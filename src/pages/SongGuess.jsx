@@ -301,7 +301,7 @@ export default function SongGuess() {
           {g.phase === 'music' && (
             <div className="controls">
               <button className="btn ghost big-btn" onClick={() => { playerRef.current?.pause(); dispatch({ type: 'SONG_STOP' }); }}><Square size={20} /> Stop Song</button>
-              <span className="muted small">The guessing timer unlocks when the hint stops</span>
+              <span className="muted small">The 15s guessing timer starts as soon as the hint stops</span>
             </div>
           )}
           {g.phase === 'stopped' && (

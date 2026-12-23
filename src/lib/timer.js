@@ -6,7 +6,7 @@
 
 export const MUSIC_MS = 5000;
 export const GUESS_MS = 15000;
-export const CHARADES_MS = 90000;
+export const CHARADES_MS = 120000;
 export const CHARADES_BONUS_WITHIN_MS = 30000;
 
 export const startTimer = (ms, now = Date.now()) => ({ duration: ms, endAt: now + ms, remaining: null });

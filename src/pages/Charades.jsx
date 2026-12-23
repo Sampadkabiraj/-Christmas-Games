@@ -168,7 +168,7 @@ export default function Charades() {
               ))}
             </div>
             <div className="charades-timer">
-              <TimerRing timer={['performing', 'timeup', 'judged'].includes(c.phase) ? c.timer : null} label="seconds" size={250} idleText="90" showPaused={c.phase !== 'judged'} />
+              <TimerRing timer={['performing', 'timeup', 'judged'].includes(c.phase) ? c.timer : null} label="seconds" size={250} idleText="120" showPaused={c.phase !== 'judged'} />
               {c.phase === 'performing' && (
                 <div className={`bonus-hint ${autoBonus ? 'on' : ''} ${bonusFlash ? 'flash' : ''}`}>
                   {bonusFlash ? '30 seconds done · bonus window closed' : autoBonus ? `Bonus window open · +${POINTS_BONUS} within 30s` : 'Bonus window closed'}

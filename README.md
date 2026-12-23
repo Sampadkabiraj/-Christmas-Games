@@ -22,5 +22,5 @@ For the party you can also build a static copy: `npm run build`, then `npm run p
 
 - 9 teams of 3: a hand-picked leader plus 2 random teammates.
 - Both games run teamwise (Team 1 → 9), 5 rounds each.
-- Song Guess: 5 s music, then the host starts a 15 s guessing timer. +10 correct, +5 for the movie name.
-- Dumb Charades: 90 s to act. +10 correct, +5 if guessed within 30 s.
+- Song Guess: 5 s music, then a 15 s guessing timer starts automatically. +10 correct, +5 for the movie name.
+- Dumb Charades: 120 s to act. +10 correct, +5 if guessed within 30 s.

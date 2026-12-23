@@ -38,7 +38,7 @@ export default function Dashboard() {
     },
     {
       n: 3, to: 'charades', icon: Clapperboard, title: 'Bollywood Dumb Charades', cls: 'gold',
-      desc: 'Draw a secret movie chit and act it out in 90 seconds. No talking!',
+      desc: 'Draw a secret movie chit and act it out in 120 seconds. No talking!',
       status: charadesDone(state) ? 'Completed' : chRounds ? `${chRounds}/${chTarget} rounds played` : 'Not started',
       done: charadesDone(state),
     },

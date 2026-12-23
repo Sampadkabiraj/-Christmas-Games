@@ -140,8 +140,8 @@ function reducer(state, a) {
       const st = s.song.timer;
       if (isRunning(st) && st.endAt <= now) {
         if (s.song.phase === 'music') {
-          // Music stops exactly on time. The host starts the guessing timer by hand.
-          s = { ...s, song: { ...s.song, phase: 'stopped', timer: { ...st, endAt: null, remaining: 0 } } };
+          // Music stops exactly on time and the guessing timer starts straight away.
+          s = { ...s, song: { ...s.song, phase: 'guess', interrupted: false, timer: startTimer(GUESS_MS, now) } };
         } else if (s.song.phase === 'guess') {
           s = { ...s, song: { ...s.song, phase: 'timeup', timer: { ...st, endAt: null, remaining: 0 } } };
         }
@@ -303,8 +303,9 @@ function reducer(state, a) {
       if (state.song.phase !== 'music' || !state.song.buffering) return state;
       return { ...state, song: { ...state.song, buffering: false, timer: startTimer(MUSIC_MS, now) } };
     case 'SONG_STOP':
+      // Host cut the hint short: guessing starts right away.
       if (state.song.phase !== 'music') return state;
-      return { ...state, song: { ...state.song, phase: 'stopped', buffering: false, timer: stopTimer(state.song.timer, now) } };
+      return { ...state, song: { ...state.song, phase: 'guess', buffering: false, interrupted: false, timer: startTimer(GUESS_MS, now) } };
     case 'SONG_START_GUESS':
       // Guessing starts only after the hint has stopped playing.
       if (state.song.phase !== 'stopped') return state;
