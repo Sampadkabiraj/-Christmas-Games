@@ -10,6 +10,6 @@ export const DEFAULT_EMPLOYEE_NAMES = [];
 
 export const DEFAULT_EMPLOYEES = DEFAULT_EMPLOYEE_NAMES.map((name, i) => ({ id: `emp${i + 1}`, name }));
 
-// Special grouping for team selection (see lib/teamPick.js for the rules).
+// These three always land in the same team (see lib/teamPick.js for the rules).
 // Matched by name, ignoring capital letters and extra spaces.
 export const GROUP = { akash: 'Akash Ghosh', priya: 'Priya Rani', ankita: 'Ankita Singha' };

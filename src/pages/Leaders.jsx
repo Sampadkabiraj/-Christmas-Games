@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Crown, ArrowUp, ArrowDown, X, Play, ArrowRight, Minus, Plus, Users } from 'lucide-react';
+import { Crown, ArrowUp, ArrowDown, X, Play, ArrowRight, Minus, Plus, Users, AlertTriangle } from 'lucide-react';
 import { useStore, teamCountOf, sizesLabel, MIN_TEAMS, MAX_TEAMS } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import { empMap } from '../selectors.js';
+import { GROUP } from '../data/employees.js';
 
 export default function Leaders() {
   const { state, dispatch } = useStore();
@@ -47,6 +48,13 @@ export default function Leaders() {
     window.location.hash = '#/teams';
   };
 
+  // Can Akash, Priya and Ankita all fit in one team with this setup?
+  const norm = (x) => x.trim().replace(/\s+/g, ' ').toLowerCase();
+  const group = Object.values(GROUP).map((g) => state.employees.find((e) => norm(e.name) === norm(g))).filter(Boolean);
+  const groupFree = group.filter((e) => !state.leaders.includes(e.id)).length;
+  const places = Math.ceil(Math.max(0, count - tc) / tc); // teammates per team, leader not counted
+  const groupTooBig = group.length >= 2 && groupFree > places;
+
   const shown = state.employees.filter((e) => !filter || e.name.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -87,6 +95,15 @@ export default function Leaders() {
             ? <span><b>{count}</b> players → <b>{sizesLabel(count, tc)}</b> (leader included). Earlier teams get the extra member.</span>
             : <span className="red-text">{count} players is too few for {tc} teams. Each team needs at least 2 people. <a href="#/employees">Add players</a></span>}
         </div>
+        {groupTooBig && (
+          <div className="alert warn">
+            <AlertTriangle size={20} />
+            <span>
+              {group.map((e) => e.name).join(', ')} can't all fit in one team: each team has only {places} place{places === 1 ? '' : 's'} besides the leader.
+              {' '}Make one of them a leader, or choose bigger teams.
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="two-col">

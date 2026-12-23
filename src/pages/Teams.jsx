@@ -199,11 +199,12 @@ export default function Teams() {
     if (!sh || sh.teamIdx !== idx) return;
     const remainingTeams = state.teams.list.filter((t) => t.status !== 'completed').length;
     const k = Math.min(sh.pool.length, Math.ceil(sh.pool.length / Math.max(1, remainingTeams)));
-    // Randomly select k employees from the shuffled pool (keeping the special pair together).
+    // Randomly select k employees from the shuffled pool (keeping the special group together).
     const norm = (n) => n.trim().replace(/\s+/g, ' ').toLowerCase();
     const idOf = (n) => state.employees.find((e) => norm(e.name) === norm(n))?.id;
-    const plan = makePlan(state.leaders, { akash: idOf(GROUP.akash), priya: idOf(GROUP.priya) });
-    const picked = pickMembers({ pool: sh.pool, k, idx, remainingTeams, plan });
+    const plan = makePlan(state.leaders, Object.values(GROUP).map(idOf));
+    const openTeams = state.teams.list.map((t, i) => (t.status !== 'completed' ? i : -1)).filter((i) => i >= 0);
+    const picked = pickMembers({ pool: sh.pool, k, idx, openTeams, plan });
     dispatch({ type: 'REVEAL_TEAM', idx, members: picked });
     sfx.drumroll();
     setAnim({
