@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Crown, ArrowUp, ArrowDown, X, Play, AlertTriangle, ArrowRight } from 'lucide-react';
-import { useStore, TEAM_COUNT, sizesLabel } from '../store.jsx';
+import { Crown, ArrowUp, ArrowDown, X, Play, ArrowRight, Minus, Plus, Users } from 'lucide-react';
+import { useStore, teamCountOf, sizesLabel, MIN_TEAMS, MAX_TEAMS } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import { empMap } from '../selectors.js';
 
 export default function Leaders() {
   const { state, dispatch } = useStore();
+  const tc = teamCountOf(state);
   const { confirm, toast } = useDialogs();
   const [filter, setFilter] = useState('');
   const names = empMap(state);
@@ -24,16 +25,24 @@ export default function Leaders() {
     );
   }
 
+  // Up to one team per two players (leader + at least one teammate).
+  const maxTeams = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Math.floor(count / 2)));
+  const setTeams = (t) => {
+    const next = Math.max(MIN_TEAMS, Math.min(maxTeams, t));
+    if (next < n) toast(`Only the first ${next} leaders are kept`, 'info');
+    dispatch({ type: 'SET_TEAM_COUNT', count: next });
+  };
+
   const toggle = (id) => {
-    if (!state.leaders.includes(id) && n >= TEAM_COUNT) {
-      toast(`${TEAM_COUNT} leaders already selected — untick one first`, 'error');
+    if (!state.leaders.includes(id) && n >= tc) {
+      toast(`${tc} leaders already selected — untick one first`, 'error');
       return;
     }
     dispatch({ type: 'TOGGLE_LEADER', id });
   };
 
   const start = async () => {
-    if (count < TEAM_COUNT * 2) { toast(`Add more players first (at least ${TEAM_COUNT * 2})`, 'error'); return; }
+    if (count < tc * 2) { toast(`Add more players first (at least ${tc * 2})`, 'error'); return; }
     dispatch({ type: 'START_TEAM_SELECTION' });
     window.location.hash = '#/teams';
   };
@@ -43,16 +52,42 @@ export default function Leaders() {
   return (
     <div className="page">
       <div className="page-head">
-        <h2>Step 1 · Choose the {TEAM_COUNT} Team Leaders</h2>
-        <div className={`count-badge big ${n === TEAM_COUNT ? 'ok' : ''}`}><Crown size={22} /> {n}/{TEAM_COUNT}</div>
+        <h2>Step 1 · Choose the {tc} Team Leaders</h2>
+        <div className={`count-badge big ${n === tc ? 'ok' : ''}`}><Crown size={22} /> {n}/{tc}</div>
       </div>
 
-      {count >= TEAM_COUNT && (
-        <div className="alert info">
-          <AlertTriangle size={22} />
-          <span><b>{count}</b> players → <b>{sizesLabel(count)}</b> (leader included). Earlier teams get the extra member. <a href="#/employees">View players</a></span>
+      <div className="card team-setup">
+        <div className="ts-row">
+          <div className="ts-block">
+            <span className="ts-label">Number of teams</span>
+            <div className="stepper">
+              <button className="icon-btn" disabled={tc <= MIN_TEAMS} onClick={() => setTeams(tc - 1)} aria-label="Fewer teams"><Minus size={18} /></button>
+              <span className="stepper-num">{tc}</span>
+              <button className="icon-btn" disabled={tc >= maxTeams} onClick={() => setTeams(tc + 1)} aria-label="More teams"><Plus size={18} /></button>
+            </div>
+          </div>
+          <div className="ts-block grow">
+            <span className="ts-label">Or pick players per team</span>
+            <div className="row gap wrap">
+              {[2, 3, 4, 5, 6].map((size) => {
+                const t = Math.round(count / size);
+                const ok = t >= MIN_TEAMS && t <= MAX_TEAMS;
+                return (
+                  <button key={size} className={`btn small ${ok && t === tc ? 'gold' : 'ghost'}`} disabled={!ok} onClick={() => setTeams(t)}>
+                    {size} per team
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
-      )}
+        <div className="ts-result">
+          <Users size={20} className="gold-text" />
+          {count >= tc * 2
+            ? <span><b>{count}</b> players → <b>{sizesLabel(count, tc)}</b> (leader included). Earlier teams get the extra member.</span>
+            : <span className="red-text">{count} players is too few for {tc} teams. Each team needs at least 2 people. <a href="#/employees">Add players</a></span>}
+        </div>
+      </div>
 
       <div className="two-col">
         <div className="card">
@@ -66,7 +101,7 @@ export default function Leaders() {
             <div className="check-grid">
               {shown.map((e) => {
                 const checked = state.leaders.includes(e.id);
-                const disabled = !checked && n >= TEAM_COUNT;
+                const disabled = !checked && n >= tc;
                 return (
                   <label key={e.id} className={`check-item ${checked ? 'checked' : ''} ${disabled ? 'disabled' : ''}`}>
                     <input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggle(e.id)} />
@@ -80,10 +115,10 @@ export default function Leaders() {
         </div>
 
         <div className="card">
-          <h3>Selected Leaders <span className="muted">({n}/{TEAM_COUNT})</span></h3>
+          <h3>Selected Leaders <span className="muted">({n}/{tc})</span></h3>
           <p className="muted small">Order decides team numbers (first = Team 1).</p>
           <ol className="leader-list">
-            {Array.from({ length: TEAM_COUNT }, (_, i) => {
+            {Array.from({ length: tc }, (_, i) => {
               const id = state.leaders[i];
               return (
                 <li key={i} className={id ? 'filled' : ''}>
@@ -100,10 +135,10 @@ export default function Leaders() {
               );
             })}
           </ol>
-          <button className="btn gold big full" disabled={n !== TEAM_COUNT} onClick={start}>
+          <button className="btn gold big full" disabled={n !== tc} onClick={start}>
             <Play size={22} /> Start Team Selection
           </button>
-          {n !== TEAM_COUNT && <p className="muted small center">Select {TEAM_COUNT - n} more leader{TEAM_COUNT - n === 1 ? '' : 's'} to continue.</p>}
+          {n !== tc && <p className="muted small center">Select {tc - n} more leader{tc - n === 1 ? '' : 's'} to continue.</p>}
         </div>
       </div>
     </div>

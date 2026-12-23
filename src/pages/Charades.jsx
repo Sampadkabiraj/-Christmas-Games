@@ -3,7 +3,7 @@ import {
   Clapperboard, Ticket, Eye, EyeOff, Check, X, SkipForward, ArrowRight, Pause, Play, RotateCcw,
   Crown, AlertTriangle, Trophy, UserCheck, Sparkles, List as ListIcon,
 } from 'lucide-react';
-import { useStore, POINTS_BONUS, POINTS_CORRECT } from '../store.jsx';
+import { useStore, teamCountOf, POINTS_BONUS, POINTS_CORRECT } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import TimerRing from '../components/TimerRing.jsx';
 import RoundPanel from '../components/RoundPanel.jsx';
@@ -19,10 +19,11 @@ const DRAW_ANIM_MS = 1600;
 
 export default function Charades() {
   const { state, dispatch } = useStore();
+  const tc = teamCountOf(state);
   const { confirm, toast } = useDialogs();
   const c = state.charades;
   const info = teamInfo(state);
-  const counts = roundsPerTeam(c.rounds);
+  const counts = roundsPerTeam(c.rounds, tc);
   const movie = state.movies.find((m) => m.id === c.movieId);
   const unused = state.movies.filter((m) => !m.used);
   const running = isRunning(c.timer);

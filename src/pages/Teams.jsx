@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Shuffle, Sparkles, Crown, CheckCircle2, Download, Printer, RotateCcw, Gift, UserCheck, PartyPopper, ArrowRight } from 'lucide-react';
-import { useStore, availablePool, sizesLabel, TEAM_COUNT } from '../store.jsx';
+import { useStore, availablePool, sizesLabel, teamCountOf } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import { empMap, teamInfo, teamsDone } from '../selectors.js';
 import { shuffle, pickRandom } from '../lib/random.js';
@@ -97,6 +97,7 @@ function TeamCard({ team, t, slots, active, remaining, anim, onSelect, onShuffle
 
 function FinalTeams({ info, total }) {
   const { dispatch } = useStore();
+  const tc = info.length;
   const { confirm } = useDialogs();
   const csv = () => {
     const rows = [['Team', 'Role', 'Name']];
@@ -109,7 +110,7 @@ function FinalTeams({ info, total }) {
   const restart = async () => {
     if (await confirm({
       title: 'Restart team selection?',
-      message: `All ${TEAM_COUNT} teams will be cleared (leaders stay selected). Game scores are kept per team number.`,
+      message: `All ${tc} teams will be cleared (leaders stay selected). Game scores are kept per team number.`,
       confirmText: 'Restart',
       requireText: 'RESTART',
     })) dispatch({ type: 'RESET_TEAMS' });
@@ -119,8 +120,8 @@ function FinalTeams({ info, total }) {
       <div className="final-banner">
         <PartyPopper size={40} />
         <div>
-          <h2>All {TEAM_COUNT} Teams Are Ready!</h2>
-          <p>{total} players · {sizesLabel(total)}</p>
+          <h2>All {tc} Teams Are Ready!</h2>
+          <p>{total} players · {sizesLabel(total, tc)}</p>
         </div>
         <PartyPopper size={40} className="flip" />
       </div>
@@ -146,6 +147,7 @@ function FinalTeams({ info, total }) {
 
 export default function Teams() {
   const { state, dispatch } = useStore();
+  const tc = teamCountOf(state);
   const { toast } = useDialogs();
   const [anim, setAnim] = useState(null);
   const shuffleTimer = useRef(null);
@@ -166,7 +168,7 @@ export default function Teams() {
       <div className="page">
         <div className="card center">
           <h2>Random Team Selection</h2>
-          <p className="muted">First choose the {TEAM_COUNT} team leaders.</p>
+          <p className="muted">First choose the {tc} team leaders.</p>
           <a className="btn gold big" href="#/leaders">Choose Team Leaders <ArrowRight /></a>
         </div>
       </div>
@@ -218,7 +220,7 @@ export default function Teams() {
         <h2>Random Team Selection</h2>
         <div className="row gap">
           <div className="count-badge big">Remaining employees: <b>{pool.length}</b></div>
-          <div className="count-badge big ok">{completedCount}/{TEAM_COUNT} teams ready</div>
+          <div className="count-badge big ok">{completedCount}/{tc} teams ready</div>
         </div>
       </div>
 
@@ -239,7 +241,7 @@ export default function Teams() {
             key={team.idx}
             team={team}
             t={state.teams.list[team.idx]}
-            slots={Math.ceil(pool.length / Math.max(1, TEAM_COUNT - completedCount))}
+            slots={Math.ceil(pool.length / Math.max(1, tc - completedCount))}
             active={active === team.idx}
             remaining={pool.length}
             anim={anim}

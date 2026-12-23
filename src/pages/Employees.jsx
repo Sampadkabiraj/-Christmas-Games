@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { ArrowRight, Crown, Mic, Plus, Upload, ClipboardPaste, X, Lock, Trash2 } from 'lucide-react';
-import { useStore, sizesLabel, TEAM_COUNT } from '../store.jsx';
+import { useStore, sizesLabel, teamCountOf } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import { HOSTS } from '../data/employees.js';
 
@@ -19,6 +19,7 @@ function parseNames(text) {
 
 export default function Employees() {
   const { state, dispatch } = useStore();
+  const tc = teamCountOf(state);
   const { confirm, toast } = useDialogs();
   const [name, setName] = useState('');
   const [bulk, setBulk] = useState('');
@@ -79,8 +80,8 @@ export default function Employees() {
     <div className="page">
       <div className="page-head">
         <h2>Players</h2>
-        <div className={`count-badge ${count >= TEAM_COUNT * 2 ? 'ok' : 'warn'}`}>
-          {count} players{count >= TEAM_COUNT ? ` · ${sizesLabel(count)}` : ''}
+        <div className={`count-badge ${count >= tc * 2 ? 'ok' : 'warn'}`}>
+          {count} players{count >= tc ? ` · ${sizesLabel(count, tc)}` : ''}
         </div>
       </div>
 

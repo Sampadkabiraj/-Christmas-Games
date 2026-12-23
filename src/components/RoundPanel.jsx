@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import { teamInfo } from '../selectors.js';
-import { useStore, TEAM_COUNT } from '../store.jsx';
+import { useStore, teamCountOf } from '../store.jsx';
 
 /**
  * Side panel for a game: the round on top, the team that is playing now with its
@@ -8,8 +8,9 @@ import { useStore, TEAM_COUNT } from '../store.jsx';
  */
 export default function RoundPanel({ rounds, totalRounds, currentTeam, scores, label = 'points', onPick }) {
   const { state } = useStore();
+  const tc = teamCountOf(state);
   const info = teamInfo(state);
-  const counts = Array(TEAM_COUNT).fill(0);
+  const counts = Array(tc).fill(0);
   rounds.forEach((r) => { counts[r.team] += 1; });
   const minPlayed = Math.min(...counts);
   const round = Math.min(totalRounds, minPlayed + 1);
@@ -27,7 +28,7 @@ export default function RoundPanel({ rounds, totalRounds, currentTeam, scores, l
             <i key={i} className={i + 1 < round || allDone ? 'done' : i + 1 === round ? 'now' : ''} />
           ))}
         </div>
-        <span className="muted small">{allDone ? 'All rounds complete' : `${doneInRound} of ${TEAM_COUNT} teams played this round`}</span>
+        <span className="muted small">{allDone ? 'All rounds complete' : `${doneInRound} of ${tc} teams played this round`}</span>
       </div>
 
       <div className="rp-now">

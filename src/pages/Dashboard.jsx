@@ -1,5 +1,5 @@
 import { Shuffle, Music, Clapperboard, Users, Trophy, Crown, Settings2, CheckCircle2, ArrowRight } from 'lucide-react';
-import { useStore, TEAM_COUNT, teamSizes, sizesLabel } from '../store.jsx';
+import { useStore, teamCountOf, teamSizes, sizesLabel } from '../store.jsx';
 import { charadesDone, gamesCompleted, roundsPerTeam, songDone, teamsCompletedCount, teamsDone } from '../selectors.js';
 
 function Stat({ label, value, sub, warn }) {
@@ -14,19 +14,20 @@ function Stat({ label, value, sub, warn }) {
 
 export default function Dashboard() {
   const { state } = useStore();
+  const tc = teamCountOf(state);
   const empCount = state.employees.length;
   const selected = teamsCompletedCount(state);
   const songRounds = state.song.rounds.length;
   const chRounds = state.charades.rounds.length;
-  const songTarget = state.settings.songRoundsPerTeam * TEAM_COUNT;
-  const chTarget = state.settings.charadesRoundsPerTeam * TEAM_COUNT;
+  const songTarget = state.settings.songRoundsPerTeam * tc;
+  const chTarget = state.settings.charadesRoundsPerTeam * tc;
   const done = gamesCompleted(state);
 
   const games = [
     {
       n: 1, to: 'teams', icon: Shuffle, title: 'Random Team Selection', cls: 'red',
-      desc: `${TEAM_COUNT} leaders, each joined by random teammates. Shuffle, reveal, celebrate!`,
-      status: teamsDone(state) ? 'Completed' : state.teams.started ? `${selected}/${TEAM_COUNT} teams revealed` : state.leaders.length ? `${state.leaders.length}/${TEAM_COUNT} leaders chosen` : 'Not started',
+      desc: `${tc} leaders, each joined by random teammates. Shuffle, reveal, celebrate!`,
+      status: teamsDone(state) ? 'Completed' : state.teams.started ? `${selected}/${tc} teams revealed` : state.leaders.length ? `${state.leaders.length}/${tc} leaders chosen` : 'Not started',
       done: teamsDone(state),
     },
     {
@@ -34,7 +35,7 @@ export default function Dashboard() {
       desc: '5 seconds of music, 15 seconds to guess. +10 song, +5 movie bonus.',
       status: songDone(state) ? 'Completed' : songRounds ? `${songRounds}/${songTarget} rounds played` : 'Not started',
       done: songDone(state),
-      progress: roundsPerTeam(state.song.rounds),
+      progress: roundsPerTeam(state.song.rounds, tc),
     },
     {
       n: 3, to: 'charades', icon: Clapperboard, title: 'Bollywood Dumb Charades', cls: 'gold',
@@ -47,14 +48,14 @@ export default function Dashboard() {
   return (
     <div className="page">
       <section className="stats">
-        <Stat label="Total Employees" value={empCount} sub={empCount < TEAM_COUNT * 2 ? 'Too few players' : 'Hosts not included'} warn={empCount < TEAM_COUNT * 2} />
-        <Stat label="Total Teams" value={TEAM_COUNT} />
+        <Stat label="Total Employees" value={empCount} sub={empCount < tc * 2 ? 'Too few players' : 'Hosts not included'} warn={empCount < tc * 2} />
+        <Stat label="Total Teams" value={tc} />
         <Stat
           label="Members Per Team"
-          value={(() => { const s = teamSizes(empCount); return s[0] === s[TEAM_COUNT - 1] ? s[0] : `${s[TEAM_COUNT - 1]}–${s[0]}`; })()}
-          sub={empCount >= TEAM_COUNT ? sizesLabel(empCount) : ''}
+          value={(() => { const s = teamSizes(empCount, tc); return s[0] === s[tc - 1] ? s[0] : `${s[tc - 1]}–${s[0]}`; })()}
+          sub={empCount >= tc ? sizesLabel(empCount, tc) : ''}
         />
-        <Stat label="Teams Selected" value={`${selected}/${TEAM_COUNT}`} />
+        <Stat label="Teams Selected" value={`${selected}/${tc}`} />
         <Stat label="Games Completed" value={`${done}/3`} />
       </section>
 

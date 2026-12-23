@@ -3,7 +3,7 @@ import {
   Settings2, Users, Calculator, Music, Clapperboard, RotateCcw, Pause, Play, Plus, Trash2, Pencil, Check, X,
   Crown, Minus, AlertTriangle, Upload, FileAudio,
 } from 'lucide-react';
-import { useStore, TEAM_COUNT } from '../store.jsx';
+import { useStore, teamCountOf } from '../store.jsx';
 import { useDialogs } from '../components/Dialogs.jsx';
 import TimerRing from '../components/TimerRing.jsx';
 import { charadesDone, roundsPerTeam, songDone, teamInfo, teamsDone } from '../selectors.js';
@@ -23,6 +23,7 @@ const TABS = [
 
 function Overview() {
   const { state, dispatch } = useStore();
+  const tc = teamCountOf(state);
   const s = state.song;
   const c = state.charades;
   const info = teamInfo(state);
@@ -41,7 +42,7 @@ function Overview() {
       <div className="card">
         <h3>Event Status</h3>
         <ul className="status-list">
-          <li>{teamsDone(state) ? '●' : '○'} Game 1 · Team Selection — {state.teams.list.filter((t) => t.status === 'completed').length}/{TEAM_COUNT} teams</li>
+          <li>{teamsDone(state) ? '●' : '○'} Game 1 · Team Selection — {state.teams.list.filter((t) => t.status === 'completed').length}/{tc} teams</li>
           <li>{songDone(state) ? '●' : '○'} Game 2 · Song Guess — {s.rounds.length} rounds</li>
           <li>{charadesDone(state) ? '●' : '○'} Game 3 · Dumb Charades — {c.rounds.length} rounds</li>
         </ul>
@@ -129,9 +130,10 @@ function ScoreCell({ game, idx }) {
 
 function ScoresTab() {
   const { state } = useStore();
+  const tc = teamCountOf(state);
   const info = teamInfo(state);
-  const songCounts = roundsPerTeam(state.song.rounds);
-  const chCounts = roundsPerTeam(state.charades.rounds);
+  const songCounts = roundsPerTeam(state.song.rounds, tc);
+  const chCounts = roundsPerTeam(state.charades.rounds, tc);
   return (
     <div className="card">
       <p className="muted">Manual adjustments apply instantly to the live leaderboard.</p>

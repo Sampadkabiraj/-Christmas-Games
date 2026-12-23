@@ -6,31 +6,37 @@ import {
   CHARADES_MS, GUESS_MS, MUSIC_MS, isRunning, pauseTimer, resumeTimer, startTimer, stopTimer,
 } from './lib/timer.js';
 
-export const TEAM_COUNT = 9;
-export const MEMBERS_PER_TEAM = 3;
-export const EXPECTED_EMPLOYEES = TEAM_COUNT * MEMBERS_PER_TEAM; // 27 = everyone in teams of 3
+// The host decides the number of teams on the spot (before team selection starts).
+export const DEFAULT_TEAM_COUNT = 9;
+export const MIN_TEAMS = 2;
+export const MAX_TEAMS = 20;
 
-/** How N people split into TEAM_COUNT teams as evenly as possible, e.g. 26 → [3,3,3,3,3,3,3,3,2]. */
-export function teamSizes(n) {
-  const base = Math.floor(n / TEAM_COUNT);
-  const extra = n % TEAM_COUNT;
-  return Array.from({ length: TEAM_COUNT }, (_, i) => base + (i < extra ? 1 : 0));
+/** Number of teams in play: one name slot per team. */
+export const teamCountOf = (state) => state.teamNames.length;
+
+/** How N people split into t teams as evenly as possible, e.g. 26 into 9 → [3,3,3,3,3,3,3,3,2]. */
+export function teamSizes(n, t) {
+  const base = Math.floor(n / t);
+  const extra = n % t;
+  return Array.from({ length: t }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
 /** Human summary, e.g. "5 teams of 4 and 2 teams of 3". */
-export function sizesLabel(n) {
-  const sizes = teamSizes(n);
+export function sizesLabel(n, t) {
+  const sizes = teamSizes(n, t);
   const big = sizes[0];
   const nBig = sizes.filter((x) => x === big).length;
-  if (nBig === TEAM_COUNT) return `${TEAM_COUNT} teams of ${big}`;
-  return `${nBig} team${nBig === 1 ? '' : 's'} of ${big} and ${TEAM_COUNT - nBig} team${TEAM_COUNT - nBig === 1 ? '' : 's'} of ${big - 1}`;
+  if (nBig === t) return `${t} team${t === 1 ? '' : 's'} of ${big}`;
+  return `${nBig} team${nBig === 1 ? '' : 's'} of ${big} and ${t - nBig} team${t - nBig === 1 ? '' : 's'} of ${big - 1}`;
 }
+
+const fitScores = (arr, t) => Array.from({ length: t }, (_, i) => Number(arr?.[i]) || 0);
 export const POINTS_CORRECT = 10;
 export const POINTS_BONUS = 5;
 
 const STORAGE_KEY = 'xmas-game-night-2026-v1';
 
-const zeros = () => Array(TEAM_COUNT).fill(0);
+const zeros = (t) => Array(t).fill(0);
 
 const freshSong = () => ({
   team: 0, songId: null, phase: 'idle', timer: null, bonus: false, result: null,
@@ -48,14 +54,15 @@ export function initialState() {
   return {
     version: 3,
     rosterVersion: ROSTER_VERSION,
+    settingsVersion: 2,
     employees: DEFAULT_EMPLOYEES.map((e) => ({ ...e })),
     leaders: [],
-    teamNames: Array.from({ length: TEAM_COUNT }, (_, i) => `Team ${i + 1}`),
+    teamNames: Array.from({ length: DEFAULT_TEAM_COUNT }, (_, i) => `Team ${i + 1}`),
     teams: freshTeams(),
     songs: DEFAULT_SONGS.map((s) => ({ ...s })),
     movies: DEFAULT_MOVIES.map((m) => ({ ...m })),
-    scores: { song: zeros(), charades: zeros() },
-    settings: { host: HOSTS.join(' & '), replayUsedSongs: false, songRoundsPerTeam: 5, charadesRoundsPerTeam: 5, sound: true },
+    scores: { song: zeros(DEFAULT_TEAM_COUNT), charades: zeros(DEFAULT_TEAM_COUNT) },
+    settings: { host: HOSTS.join(' & '), replayUsedSongs: false, songRoundsPerTeam: 5, charadesRoundsPerTeam: 3, sound: true },
     song: freshSong(),
     charades: freshCharades(),
   };
@@ -69,8 +76,8 @@ function loadState() {
     const saved = JSON.parse(raw);
     // Older saved data used a different song list and round setup: start fresh.
     if (saved.version !== 3) return { ...base, employees: base.employees };
-    // Saved data from a different team setup (e.g. 7 teams) cannot be reused safely.
-    if (!Array.isArray(saved.teamNames) || saved.teamNames.length !== TEAM_COUNT) return { ...base, employees: saved.employees || base.employees };
+    // Unreadable team setup: keep the players, start the rest fresh.
+    if (!Array.isArray(saved.teamNames) || saved.teamNames.length < MIN_TEAMS || saved.teamNames.length > MAX_TEAMS) return { ...base, employees: saved.employees || base.employees };
     const s = {
       ...base,
       ...saved,
@@ -80,11 +87,19 @@ function loadState() {
       song: { ...base.song, ...saved.song },
       charades: { ...base.charades, ...saved.charades },
     };
+    // Score rows always match the number of teams.
+    const t = saved.teamNames.length;
+    s.scores = { song: fitScores(s.scores.song, t), charades: fitScores(s.scores.charades, t) };
     // Pick up a changed default roster once; after that, players the host added or removed are kept.
     if (!s.teams.started && s.rosterVersion !== ROSTER_VERSION) {
       s.employees = DEFAULT_EMPLOYEES.map((e) => ({ ...e }));
       s.leaders = s.leaders.filter((id) => s.employees.some((e) => e.id === id));
       s.rosterVersion = ROSTER_VERSION;
+    }
+    // Dumb Charades went from 5 to 3 rounds per team: apply that once to saved settings.
+    if (saved.settingsVersion !== base.settingsVersion) {
+      s.settings = { ...s.settings, charadesRoundsPerTeam: base.settings.charadesRoundsPerTeam };
+      s.settingsVersion = base.settingsVersion;
     }
     // Fill in default video links for songs the host has not given a source yet.
     s.songs = s.songs.map((x) => { const d = DEFAULT_SONGS.find((y) => y.id === x.id); return !x.videoUrl && d?.videoUrl ? { ...x, videoUrl: d.videoUrl } : x; });
@@ -99,15 +114,15 @@ function loadState() {
 }
 
 /** Teamwise order: the next team (after `cur`) that has played the fewest rounds. */
-function nextTeamInOrder(rounds, cur) {
-  const counts = Array(TEAM_COUNT).fill(0);
-  rounds.forEach((r) => { counts[r.team] += 1; });
+function nextTeamInOrder(rounds, cur, t) {
+  const counts = Array(t).fill(0);
+  rounds.forEach((r) => { if (r.team < t) counts[r.team] += 1; });
   const min = Math.min(...counts);
-  for (let k = 1; k <= TEAM_COUNT; k++) {
-    const i = (cur + k) % TEAM_COUNT;
+  for (let k = 1; k <= t; k++) {
+    const i = (cur + k) % t;
     if (counts[i] === min) return i;
   }
-  return (cur + 1) % TEAM_COUNT;
+  return (cur + 1) % t;
 }
 
 const norm = (n) => n.trim().replace(/\s+/g, ' ');
@@ -190,7 +205,7 @@ function reducer(state, a) {
     case 'TOGGLE_LEADER': {
       if (state.teams.started) return state;
       if (state.leaders.includes(a.id)) return { ...state, leaders: state.leaders.filter((x) => x !== a.id) };
-      if (state.leaders.length >= TEAM_COUNT) return state;
+      if (state.leaders.length >= teamCountOf(state)) return state;
       return { ...state, leaders: [...state.leaders, a.id] };
     }
     case 'MOVE_LEADER': {
@@ -205,7 +220,7 @@ function reducer(state, a) {
       if (state.teams.started) return state;
       return { ...state, leaders: [] };
     case 'START_TEAM_SELECTION': {
-      if (state.leaders.length !== TEAM_COUNT || state.teams.started) return state;
+      if (state.leaders.length !== teamCountOf(state) || state.teams.started) return state;
       return {
         ...state,
         teams: {
@@ -253,6 +268,20 @@ function reducer(state, a) {
     }
     case 'RESET_TEAMS':
       return { ...state, teams: freshTeams() };
+    case 'SET_TEAM_COUNT': {
+      // Only before team selection starts. Names typed for existing teams are kept.
+      if (state.teams.started) return state;
+      const t = Math.max(MIN_TEAMS, Math.min(MAX_TEAMS, Math.round(Number(a.count) || 0)));
+      if (t === teamCountOf(state)) return state;
+      return {
+        ...state,
+        teamNames: Array.from({ length: t }, (_, i) => state.teamNames[i] || `Team ${i + 1}`),
+        leaders: state.leaders.slice(0, t),
+        scores: { song: fitScores(state.scores.song, t), charades: fitScores(state.scores.charades, t) },
+        song: state.song.team >= t ? { ...state.song, team: 0 } : state.song,
+        charades: state.charades.team >= t ? { ...state.charades, team: 0 } : state.charades,
+      };
+    }
 
     // ---------------------------------------------------------------- scores
     case 'ADJUST_SCORE':
@@ -260,7 +289,7 @@ function reducer(state, a) {
     case 'SET_SCORE':
       return setScore(state, a.game, a.idx, () => Number(a.value) || 0);
     case 'RESET_SCORES':
-      return { ...state, scores: { song: zeros(), charades: zeros() } };
+      return { ...state, scores: { song: zeros(teamCountOf(state)), charades: zeros(teamCountOf(state)) } };
 
     case 'SET_SETTING':
       return { ...state, settings: { ...state.settings, [a.key]: a.value } };
@@ -327,7 +356,7 @@ function reducer(state, a) {
     case 'SONG_SKIP':
       return { ...state, song: { ...state.song, buffering: false, phase: 'idle', songId: null, timer: null, bonus: false, result: null, interrupted: false } };
     case 'SONG_NEXT_TEAM': {
-      const team = a.idx ?? nextTeamInOrder(state.song.rounds, state.song.team);
+      const team = a.idx ?? nextTeamInOrder(state.song.rounds, state.song.team, teamCountOf(state));
       return { ...state, song: { ...state.song, buffering: false, team, phase: 'idle', songId: null, timer: null, bonus: false, result: null, interrupted: false } };
     }
     case 'SONG_RESET_ROUND':
@@ -344,7 +373,7 @@ function reducer(state, a) {
         ...state,
         song: freshSong(),
         songs: state.songs.map((x) => ({ ...x, used: false })),
-        scores: { ...state.scores, song: zeros() },
+        scores: { ...state.scores, song: zeros(teamCountOf(state)) },
       };
     case 'SONG_UPSERT': {
       const exists = state.songs.some((x) => x.id === a.song.id);
@@ -417,7 +446,7 @@ function reducer(state, a) {
     case 'CH_SKIP':
       return { ...state, charades: { ...state.charades, phase: 'idle', movieId: null, timer: null, hidden: false, bonus: false, result: null, interrupted: false } };
     case 'CH_NEXT_TEAM': {
-      const team = a.idx ?? nextTeamInOrder(state.charades.rounds, state.charades.team);
+      const team = a.idx ?? nextTeamInOrder(state.charades.rounds, state.charades.team, teamCountOf(state));
       return { ...state, charades: { ...state.charades, team, phase: 'idle', movieId: null, timer: null, hidden: false, bonus: false, result: null, interrupted: false } };
     }
     case 'CH_RESET_ROUND':
@@ -434,7 +463,7 @@ function reducer(state, a) {
         ...state,
         charades: freshCharades(),
         movies: state.movies.map((x) => ({ ...x, used: false })),
-        scores: { ...state.scores, charades: zeros() },
+        scores: { ...state.scores, charades: zeros(teamCountOf(state)) },
       };
     case 'MOVIE_UPSERT': {
       const exists = state.movies.some((x) => x.id === a.movie.id);
@@ -468,6 +497,7 @@ function reducer(state, a) {
         ...base,
         employees: state.employees,
         teamNames: state.teamNames,
+        scores: { song: zeros(teamCountOf(state)), charades: zeros(teamCountOf(state)) },
         settings: state.settings,
         songs: state.songs.map((x) => ({ ...x, used: false })),
         movies: state.movies.map((x) => ({ ...x, used: false })),
