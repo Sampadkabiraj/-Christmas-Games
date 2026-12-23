@@ -198,7 +198,8 @@ export default function Teams() {
     const remainingTeams = state.teams.list.filter((t) => t.status !== 'completed').length;
     const k = Math.min(sh.pool.length, Math.ceil(sh.pool.length / Math.max(1, remainingTeams)));
     // Randomly select k employees from the shuffled pool (keeping the special pair together).
-    const idOf = (n) => state.employees.find((e) => e.name === n)?.id;
+    const norm = (n) => n.trim().replace(/\s+/g, ' ').toLowerCase();
+    const idOf = (n) => state.employees.find((e) => norm(e.name) === norm(n))?.id;
     const plan = makePlan(state.leaders, { akash: idOf(GROUP.akash), priya: idOf(GROUP.priya) });
     const picked = pickMembers({ pool: sh.pool, k, idx, remainingTeams, plan });
     dispatch({ type: 'REVEAL_TEAM', idx, members: picked });

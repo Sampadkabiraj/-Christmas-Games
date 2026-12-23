@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
 import { DEFAULT_SONGS } from './data/songs.js';
 import { DEFAULT_MOVIES } from './data/movies.js';
-import { DEFAULT_EMPLOYEES } from './data/employees.js';
+import { DEFAULT_EMPLOYEES, ROSTER_VERSION } from './data/employees.js';
 import {
   CHARADES_MS, GUESS_MS, MUSIC_MS, isRunning, pauseTimer, resumeTimer, startTimer, stopTimer,
 } from './lib/timer.js';
@@ -47,6 +47,7 @@ const freshTeams = () => ({ started: false, list: [], activeTeam: null, shuffle:
 export function initialState() {
   return {
     version: 3,
+    rosterVersion: ROSTER_VERSION,
     employees: DEFAULT_EMPLOYEES.map((e) => ({ ...e })),
     leaders: [],
     teamNames: Array.from({ length: TEAM_COUNT }, (_, i) => `Team ${i + 1}`),
@@ -79,8 +80,12 @@ function loadState() {
       song: { ...base.song, ...saved.song },
       charades: { ...base.charades, ...saved.charades },
     };
-    // The roster is pre-entered: always use the latest list unless teams are already being picked.
-    if (!s.teams.started) { s.employees = DEFAULT_EMPLOYEES.map((e) => ({ ...e })); s.leaders = s.leaders.filter((id) => s.employees.some((e) => e.id === id)); }
+    // Pick up a changed default roster once; after that, players the host added or removed are kept.
+    if (!s.teams.started && s.rosterVersion !== ROSTER_VERSION) {
+      s.employees = DEFAULT_EMPLOYEES.map((e) => ({ ...e }));
+      s.leaders = s.leaders.filter((id) => s.employees.some((e) => e.id === id));
+      s.rosterVersion = ROSTER_VERSION;
+    }
     // Fill in default video links for songs the host has not given a source yet.
     s.songs = s.songs.map((x) => { const d = DEFAULT_SONGS.find((y) => y.id === x.id); return !x.videoUrl && d?.videoUrl ? { ...x, videoUrl: d.videoUrl } : x; });
     // A refresh during a live round: freeze the clock and flag it so the host can resume.

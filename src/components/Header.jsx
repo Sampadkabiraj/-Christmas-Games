@@ -21,7 +21,7 @@ export default function Header({ route, compact }) {
       <div className="title-wrap">
         <a href="#/" className="title-link">
           <h1 className="app-title">
-            Christmas Party <span className="title-dash">–</span> 2026
+            Christmas Party
           </h1>
         </a>
         {!compact && (
